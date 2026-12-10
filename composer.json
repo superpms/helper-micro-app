@@ -1,0 +1,22 @@
+{
+    "name": "superpms/helper-micro-app",
+    "description": "pms microApp protocol helper",
+    "license": "Apache-2.0",
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "pms\\": "src/pms/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Guest",
+            "email": "kid666@88.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "superpms/helper-fetch": "^1.0.0"
+    }
+}
