@@ -33,12 +33,17 @@ final class MicroAppProtocol
     /** 网关转发外部请求的调用方名称。 */
     public const CALLER_GATEWAY = 'gateway';
 
-    /** 标准信息接口：服务声明、健康、广播接收、声明文件、管理端配置文件。 */
+    /** 标准信息接口：服务声明、健康、广播接收、声明文件、管理端配置文件、接口描述、后台任务查询。 */
     public const PATH_MANIFEST = '/.micro-app/manifest';
     public const PATH_HEALTH = '/.micro-app/health';
     public const PATH_BROADCAST = '/.micro-app/broadcast';
     public const PATH_ASSET = '/.micro-app/asset';
     public const PATH_CONFIG_FILE = '/.micro-app/config-file';
+    public const PATH_DESCRIBE = '/.micro-app/describe';
+    public const PATH_JOB = '/.micro-app/job';
+
+    /** 被调方暂不可用：传输失败、依赖服务无响应；声明重试间隔的后台接口以此 code 失败时延迟重试。 */
+    public const CODE_UNAVAILABLE = 503;
 
     /**
      * 构造调用微服务、宿主接口的请求信封：GET、HEAD 的输入转为 query，其余方法以 JSON 请求体发送。
@@ -118,7 +123,7 @@ final class MicroAppProtocol
     public static function decode(Response $response, string $target): mixed
     {
         if ($response->getErrno() !== 0) {
-            throw new MicroAppException($target . ' 请求失败：' . $response->getError(), 503);
+            throw new MicroAppException($target . ' 请求失败：' . $response->getError(), self::CODE_UNAVAILABLE);
         }
         $status = (int)$response->getInfo(CURLINFO_HTTP_CODE);
         $body = $response->getJsonBody(true);
