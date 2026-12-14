@@ -80,8 +80,7 @@ final class MicroAppProtocol
         if ($identity !== null) {
             $headers[self::HEADER_IDENTITY] = [$identity->encode()];
         }
-        $envelope = [
-            'version' => Envelope::VERSION,
+        $request = [
             'url' => rtrim($baseUrl, '/') . $path,
             'method' => $method,
             'headers' => $headers,
@@ -89,15 +88,15 @@ final class MicroAppProtocol
         ];
         if ($input !== null) {
             if (in_array($method, ['GET', 'HEAD'], true)) {
-                $envelope['query'] = array_map(
+                $request['query'] = array_map(
                     static fn($value) => is_array($value) ? array_map('strval', $value) : (string)$value,
                     $input,
                 );
             } else {
-                $envelope['body'] = ['type' => 'json', 'content' => (object)$input];
+                $request['body'] = ['type' => 'json', 'content' => (object)$input];
             }
         }
-        return Envelope::fromArray($envelope);
+        return Envelope::fromArray(['request' => $request]);
     }
 
     /**
