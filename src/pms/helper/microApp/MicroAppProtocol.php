@@ -96,7 +96,34 @@ final class MicroAppProtocol
                 $request['body'] = ['type' => 'json', 'content' => (object)$input];
             }
         }
-        return Envelope::fromArray(['request' => $request]);
+        return Envelope::fromArray(['request' => $request, 'response' => self::response()]);
+    }
+
+    /**
+     * 统一响应 {code, data, message, error} 的响应声明：code 为 200 时为 complete 并提取 data，
+     * 其余整数 code 为 fail 并提取 code、message、error。成功与失败均可能使用 200 及 4xx、5xx 状态码。
+     */
+    public static function response(): array
+    {
+        $status = [200, ...range(400, 599)];
+        return [
+            'mode' => 'buffer',
+            'format' => 'json',
+            'cases' => [
+                [
+                    'http_status' => $status,
+                    'schema' => ['type' => 'object', 'required' => ['code'], 'properties' => ['code' => ['const' => 200]]],
+                    'result' => 'complete',
+                    'output' => ['data' => 'data'],
+                ],
+                [
+                    'http_status' => $status,
+                    'schema' => ['type' => 'object', 'required' => ['code'], 'properties' => ['code' => ['type' => 'integer']]],
+                    'result' => 'fail',
+                    'output' => ['code' => 'code', 'message' => 'message', 'error' => 'error'],
+                ],
+            ],
+        ];
     }
 
     /**
@@ -112,10 +139,10 @@ final class MicroAppProtocol
     }
 
     /**
-     * 解析统一响应 {code, data, message, error}：传输失败、非 JSON、code 非 200 均抛出异常，
+     * 按统一响应声明读取命中分支：complete 返回 data；传输失败、未命中分支、fail 均抛出异常，
      * 业务失败保留对方 code、message 与机器标识 error。
      *
-     * @param Response $response fetch 响应
+     * @param Response $response 按 response() 声明接收的 fetch 响应
      * @param string $target 被调方名称
      * @return mixed
      */
@@ -125,14 +152,21 @@ final class MicroAppProtocol
             throw new MicroAppException($target . ' 请求失败：' . $response->getError(), self::CODE_UNAVAILABLE);
         }
         $status = (int)$response->getInfo(CURLINFO_HTTP_CODE);
-        $body = $response->getJsonBody(true);
-        if (!is_array($body) || !array_key_exists('code', $body)) {
+        try {
+            $result = $response->getResult();
+        } catch (\JsonException) {
             throw new MicroAppException($target . ' 返回非统一响应，HTTP ' . $status, 502);
         }
-        if ((int)$body['code'] !== 200) {
-            throw new MicroAppException((string)($body['message'] ?? ($target . ' 返回失败')), (int)$body['code'], is_string($body['error'] ?? null) ? $body['error'] : null);
-        }
-        return $body['data'] ?? null;
+        $output = $response->getOutput();
+        return match ($result) {
+            'complete' => $output['data'],
+            'fail' => throw new MicroAppException(
+                is_string($output['message']) ? $output['message'] : $target . ' 返回失败',
+                $output['code'],
+                is_string($output['error']) ? $output['error'] : null,
+            ),
+            default => throw new MicroAppException($target . ' 返回非统一响应，HTTP ' . $status, 502),
+        };
     }
 
     /** 以常量时间比较接入 Key。 */
