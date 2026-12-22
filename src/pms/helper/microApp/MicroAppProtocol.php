@@ -46,6 +46,33 @@ final class MicroAppProtocol
     public const CODE_UNAVAILABLE = 503;
 
     /**
+     * 公开接口可声明一个必填末段参数，如 /Order/Callback/{id}。
+     * 网关按原接口检查方法和权限，服务端用同一规则提取参数。
+     *
+     * @return array{path:string, params:array<string,string>}|null
+     */
+    public static function publicRoute(array $rules, string $path): ?array
+    {
+        foreach ($rules as $rule) {
+            if (!str_contains($rule, '{')
+                || !preg_match('~^((?:/[A-Za-z][A-Za-z0-9_]*)+)/\{([A-Za-z_][A-Za-z0-9_]*)\}$~D', $rule, $match)) {
+                continue;
+            }
+            [, $base, $name] = $match;
+            if ($path === $base || $path === $base . '/') {
+                throw new MicroAppException('微服务接口缺少路径参数', 404);
+            }
+            if (str_starts_with($path, $base . '/')) {
+                $value = substr($path, strlen($base) + 1);
+                if (preg_match('~^[A-Za-z0-9_][A-Za-z0-9_.-]*$~D', $value)) {
+                    return ['path' => $base, 'params' => [$name => $value]];
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * 构造调用微服务、宿主接口的请求信封：GET、HEAD 的输入转为 query，其余方法以 JSON 请求体发送。
      *
      * @param string $baseUrl 被调方地址，http(s)://主机[:端口][/前缀]
