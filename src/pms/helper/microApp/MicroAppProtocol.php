@@ -41,6 +41,8 @@ final class MicroAppProtocol
     public const PATH_CONFIG_FILE = '/.micro-app/config-file';
     public const PATH_DESCRIBE = '/.micro-app/describe';
     public const PATH_JOB = '/.micro-app/job';
+    /** 宿主请求当前微服务优雅退出，由进程管理器重新启动。 */
+    public const PATH_RESTART = '/.micro-app/restart';
 
     /** 被调方暂不可用：传输失败、依赖服务无响应；声明重试间隔的后台接口以此 code 失败时延迟重试。 */
     public const CODE_UNAVAILABLE = 503;
