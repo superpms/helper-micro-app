@@ -12,11 +12,14 @@ use pms\helper\fetch\Response;
  */
 final class MicroAppProtocol
 {
-    /** 调用方出示的被调方接入 Key。 */
+    /** 调用方出示的被调方 Key：调用微服务为微服务的 api_key，回调网关为网关的 apikey。 */
     public const HEADER_KEY = 'X-Micro-App-Key';
 
     /** 调用方名称：宿主内部调用为 server，网关转发为 gateway，微服务为自身 vendor/package。 */
     public const HEADER_CALLER = 'X-Micro-App-Caller';
+
+    /** 发起调用的网关名称，即宿主 micro-gateway.caller。微服务据此回调原网关。 */
+    public const HEADER_GATEWAY = 'X-Micro-App-Gateway';
 
     /** 网关鉴权后的用户身份，Base64URL 编码的 JSON。 */
     public const HEADER_IDENTITY = 'X-Micro-App-Identity';
@@ -85,6 +88,7 @@ final class MicroAppProtocol
      * @param array|null $input 业务参数
      * @param MicroAppIdentity|null $identity 用户身份，宿主调用时按需传递
      * @param int $timeout 整体超时秒数，0 为永不超时
+     * @param string|null $gateway 网关名称，宿主调用微服务时传递
      * @return Envelope
      */
     public static function envelope(
@@ -96,6 +100,7 @@ final class MicroAppProtocol
         ?array $input = null,
         ?MicroAppIdentity $identity = null,
         int $timeout = 30,
+        ?string $gateway = null,
     ): Envelope {
         if (!str_starts_with($path, '/')) {
             throw new MicroAppException('微服务调用路径须以 / 开头：' . $path);
@@ -106,6 +111,9 @@ final class MicroAppProtocol
             self::HEADER_CALLER => [$caller],
             'Accept' => ['application/json'],
         ];
+        if ($gateway !== null) {
+            $headers[self::HEADER_GATEWAY] = [$gateway];
+        }
         if ($identity !== null) {
             $headers[self::HEADER_IDENTITY] = [$identity->encode()];
         }
