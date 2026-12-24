@@ -12,7 +12,7 @@ use pms\helper\fetch\Response;
  */
 final class MicroAppProtocol
 {
-    /** 调用方出示的被调方 Key：调用微服务为微服务的 api_key，回调网关为网关的 apikey。 */
+    /** 调用方出示的被调方 Key：调用微服务为微服务的 api_key，回调网关为该网关给本服务单独配发的回调 Key。 */
     public const HEADER_KEY = 'X-Micro-App-Key';
 
     /** 调用方名称：宿主内部调用为 server，网关转发为 gateway，微服务为自身 vendor/package。 */
