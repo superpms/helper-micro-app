@@ -18,8 +18,11 @@ final class MicroAppProtocol
     /** 调用方名称：宿主内部调用为 server，网关转发为 gateway，微服务为自身 vendor/package。 */
     public const HEADER_CALLER = 'X-Micro-App-Caller';
 
-    /** 发起调用的网关名称，即宿主 micro-gateway.caller。微服务据此回调原网关。 */
+    /** 网关名称，即宿主 micro-gateway.caller。宿主调用时为自身名称，微服务主动请求时为目标网关。 */
     public const HEADER_GATEWAY = 'X-Micro-App-Gateway';
+
+    /** 微服务主动请求网关时等待响应的秒数，0 为不限时。 */
+    public const HEADER_TIMEOUT = 'X-Micro-App-Timeout';
 
     /** 网关鉴权后的用户身份，Base64URL 编码的 JSON。 */
     public const HEADER_IDENTITY = 'X-Micro-App-Identity';
