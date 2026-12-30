@@ -4,6 +4,7 @@ namespace pms\helper\microApp;
 
 use pms\helper\fetch\Client;
 use pms\helper\fetch\Envelope;
+use pms\helper\fetch\JsonValue;
 use pms\helper\fetch\Response;
 
 /**
@@ -173,9 +174,9 @@ final class MicroAppProtocol
      * @param string $target 被调方名称，用于错误信息
      * @return mixed
      */
-    public static function send(Envelope $envelope, string $target): mixed
+    public static function send(Envelope $envelope, string $target, bool $preserveJsonObjects = false): mixed
     {
-        return self::decode(Client::fromEnvelope($envelope)->execute(), $target);
+        return self::decode(Client::fromEnvelope($envelope)->execute(), $target, $preserveJsonObjects);
     }
 
     /**
@@ -186,7 +187,7 @@ final class MicroAppProtocol
      * @param string $target 被调方名称
      * @return mixed
      */
-    public static function decode(Response $response, string $target): mixed
+    public static function decode(Response $response, string $target, bool $preserveJsonObjects = false): mixed
     {
         if ($response->getErrno() !== 0) {
             throw new MicroAppException($target . ' 请求失败：' . $response->getError(), self::CODE_UNAVAILABLE);
@@ -196,6 +197,9 @@ final class MicroAppProtocol
             $result = $response->getResult();
         } catch (\JsonException) {
             throw new MicroAppException($target . ' 返回非统一响应，HTTP ' . $status, 502);
+        }
+        if ($result === 'complete' && $preserveJsonObjects) {
+            return JsonValue::forPhp($response->getOutput(assoc: false)['data']);
         }
         $output = $response->getOutput();
         return match ($result) {
